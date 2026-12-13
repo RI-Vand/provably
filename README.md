@@ -52,7 +52,23 @@ Or paste this to Claude Code and let it do it:
 
 If Claude Desktop cannot find `uvx`, put the full path to it in `"command"` (`which uvx` on macOS/Linux, `where uvx` on Windows).
 
-Updates are automatic: the command follows the `stable` branch and `--refresh` makes `uvx` fetch the latest release each time the server starts, so nobody has to reinstall. It needs a network connection at start; each release is also tagged (for example `v0.1.2`), so you can pin a specific version by replacing `@stable` with that tag and removing `--refresh`.
+Updates are automatic: the command follows the `stable` branch and `--refresh` makes `uvx` fetch the latest release each time the server starts, so nobody has to reinstall. It needs a network connection at start; each release is also tagged (for example `v0.1.3`), so you can pin a specific version by replacing `@stable` with that tag and removing `--refresh`.
+
+## Hosted V2 client
+
+V2 is separate from the free local engine. After access is approved, use the one-time setup code shown on your private status page:
+
+```
+PROVABLY_MCP_URL="https://getprovably.vercel.app/mcp" PROVABLY_SETUP_CODE="psc_your_one_time_code" uvx --refresh --from git+https://github.com/RI-Vand/provably@stable provably-connect --target .
+```
+
+`provably-connect` exchanges the short-lived code, validates the hosted account, and configures Claude Code, Codex, and Cursor. Long-lived credentials stay in a user-private record outside the project. Project configuration contains only the hosted URL, credential-file path, and this auto-updating proxy command:
+
+```
+uvx --refresh --from git+https://github.com/RI-Vand/provably@stable provably-proxy --stdio
+```
+
+Every MCP start refreshes the thin client from `stable`. The proprietary audit, hardening, benchmark, and proof engines are not included in `provably_hosted`. Never put the setup code or bearer token in project files.
 
 ## Tools
 

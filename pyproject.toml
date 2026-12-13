@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "provably-mcp"
-version = "0.1.2"
+version = "0.1.3"
 description = "Makes vibe-coded apps way harder to hack: a local MCP server that finds and fixes vulnerabilities as Claude writes the code, attacks your business logic, and guards with formally verified code. Nothing leaves your machine."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,13 +20,15 @@ test = ["flask>=3"]                    # only for the tests
 [project.scripts]
 provably-mcp = "provably_mcp.cli:main"
 provably-harden = "provably_mcp.cli:harden_main"
+provably-connect = "provably_hosted.connect:main"
+provably-proxy = "provably_hosted.credential_proxy:main"
 
 [project.urls]
 Source = "https://github.com/rishivandavasi-byte/provably"
 
 # The repository root is flat (clone and run). The wheel puts the same files inside one package, so installing never adds generic top-level names such as `audit` to an environment.
 [tool.hatch.build.targets.wheel]
-packages = ["provably_mcp"]
+packages = ["provably_mcp", "provably_hosted"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "mcp_server.py" = "provably_mcp/mcp_server.py"
@@ -41,5 +43,5 @@ packages = ["provably_mcp"]
 "verified_core" = "provably_mcp/verified_core"
 
 [tool.hatch.build.targets.sdist]
-include = ["provably_mcp", "*.py", "verified_core", "README.md", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "VERIFICATION.md", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md"]
+include = ["provably_mcp", "provably_hosted", "*.py", "verified_core", "README.md", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "VERIFICATION.md", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md"]
 exclude = ["**/__pycache__"]

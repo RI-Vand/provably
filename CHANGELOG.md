@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3
+Adds the thin hosted V2 client with `provably-connect` one-time setup and an auto-updating `provably-proxy` stdio connector. The hosted package contains no proprietary engine and never writes setup codes or bearer tokens into project configuration.
+
 ## 0.1.2
 Safer SQL rewrite decisions, `.provablyignore` support, policy-aware route checks, bounded archive extraction, and expanded trust documentation.
 

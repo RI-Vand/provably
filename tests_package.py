@@ -52,6 +52,19 @@ class Metadata(unittest.TestCase):
         self.assertRegex(read("NOTICE"), r"Copyright 20\d\d \S")
         self.assertIn('license = "FSL-1.1-ALv2"', pyproject()[3])
 
+    def test_hosted_client_is_thin_and_has_auto_update_entrypoints(self):
+        text = pyproject()[3]
+        self.assertIn('provably-connect = "provably_hosted.connect:main"', text)
+        self.assertIn('provably-proxy = "provably_hosted.credential_proxy:main"', text)
+        self.assertIn('"provably_hosted"', text)
+        for name in ("connect.py", "credential_proxy.py", "integrations/install.py"):
+            source = read("provably_hosted", name)
+            self.assertNotIn("import mcp_server", source)
+            self.assertNotIn("from mcp_server", source)
+            self.assertNotIn("language_benchmark", source)
+            self.assertNotRegex(source, r"pv2_[A-Za-z0-9_-]{20,}")
+            self.assertNotRegex(source, r"psc_[A-Za-z0-9_-]{20,}")
+
     def test_readme_install_command_matches_the_package(self):
         name, ver, _, t = pyproject()
         m = re.search(r"claude mcp add --scope user provably -- uvx --refresh --from git\+https://github\.com/([\w.-]+/[\w.-]+)@stable (\S+)", read("README.md"))
@@ -101,9 +114,11 @@ class Wheel(unittest.TestCase):
 
     def test_wheel_contents(self):
         names = zipfile.ZipFile(self.wheel).namelist(); top = {n.split("/")[0] for n in names}
-        self.assertEqual(top, {"provably_mcp", [t for t in top if t.endswith(".dist-info")][0]}, top)       # a single package: no generic top-level names such as 'audit'
+        self.assertEqual(top, {"provably_mcp", "provably_hosted", [t for t in top if t.endswith(".dist-info")][0]}, top)       # only the two Provably packages: no generic top-level names such as 'audit'
         for must in ("mcp_server.py", "audit.py", "provably_secure.py", "verified_core/MANIFEST.json", "cli.py"):
             self.assertIn("provably_mcp/" + must, names)
+        for must in ("connect.py", "credential_proxy.py", "integrations/install.py"):
+            self.assertIn("provably_hosted/" + must, names)
         for bad in ("tests_", "fixtures", "proofs", "__pycache__", ".env", ".sqlite"):
             self.assertFalse([n for n in names if bad in n], bad)
         self.assertTrue([n for n in names if n.endswith("licenses/LICENSE")], "the license is not inside the wheel")
@@ -115,6 +130,14 @@ class Wheel(unittest.TestCase):
         out = [json.loads(l) for l in p.stdout.splitlines()]
         self.assertEqual(out[0]["result"]["serverInfo"]["name"], "provably"); self.assertEqual(len(out[1]["result"]["tools"]), 5); self.assertEqual(p.stderr.strip(), "")
 
+    def test_hosted_console_scripts_exist_without_contacting_the_service(self):
+        connect = subprocess.run([os.path.join(self.bin, "provably-connect" + (".exe" if os.name == "nt" else "")), "--help"], capture_output=True, text=True, timeout=30)
+        self.assertEqual(connect.returncode, 0, connect.stderr)
+        self.assertIn("--target", connect.stdout)
+        proxy = subprocess.run([os.path.join(self.bin, "provably-proxy" + (".exe" if os.name == "nt" else ""))], capture_output=True, text=True, timeout=30)
+        self.assertEqual(proxy.returncode, 2)
+        self.assertIn("--stdio is required", proxy.stderr)
+
     @unittest.skipIf(importlib.util.find_spec("flask") is None, "flask not installed")
     def test_installed_harden_command_produces_an_app_that_runs(self):
         EndToEnd("test_from_the_repository_folder").run_hardened([os.path.join(self.bin, "provably-harden" + (".exe" if os.name == "nt" else ""))])
@@ -122,7 +145,7 @@ class Wheel(unittest.TestCase):
     def test_install_left_no_extra_top_level_modules(self):
         site = subprocess.run([os.path.join(self.bin, "python"), "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"], capture_output=True, text=True).stdout.strip()
         tops = {n for n in os.listdir(site) if not n.endswith((".dist-info", ".pth")) and n not in ("__pycache__", "pip", "_distutils_hack", "pkg_resources", "setuptools")}
-        self.assertEqual(tops - {"pip"}, {"provably_mcp"}, tops)
+        self.assertEqual(tops - {"pip"}, {"provably_mcp", "provably_hosted"}, tops)
 
 
 if __name__ == "__main__":
